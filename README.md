@@ -1,23 +1,29 @@
-# OneDrive Office Natural-Language Editor
+# OneDrive Office Natural-Language Assistant
 
-This project provides a CLI tool that can take human-language instructions and update Word (`.docx`), Excel (`.xlsx`), and PowerPoint (`.pptx`) files stored in OneDrive.
+This is local software you run on your machine. You type orders in plain human language, and it updates online Word (`.docx`), Excel (`.xlsx`), and PowerPoint (`.pptx`) files in OneDrive.
+
+## What you get
+
+- **Interactive local mode** (`chat`) where you keep typing orders.
+- **One-shot mode** (`once`) for scripts/automation.
+- Works with online OneDrive files by downloading, editing, and uploading through Microsoft Graph.
+- Supports both:
+  - **LLM planning** (if `OPENAI_API_KEY` is set)
+  - **Built-in local parser fallback** (if no OpenAI key, for common instruction styles)
 
 ## How it works
 
-1. Downloads a target Office file from OneDrive using Microsoft Graph.
-2. Sends your natural-language instruction to an LLM to create a structured edit plan.
-3. Applies the edit plan locally:
-   - Word via `python-docx`
-   - Excel via `openpyxl`
-   - PowerPoint via `python-pptx`
-4. Uploads the updated file back to the same OneDrive path.
+1. You provide a OneDrive file path and plain-language instruction.
+2. The app creates an edit plan (LLM or local parser).
+3. It downloads the Office file from OneDrive.
+4. It applies the plan locally.
+5. It uploads the updated file back to the same OneDrive path.
 
 ## Requirements
 
 - Python 3.10+
 - Azure AD app registration with Microsoft Graph application permissions
   - Typical minimum: `Files.ReadWrite.All`, `User.Read.All` (admin consent required)
-- OpenAI API key
 
 ## Configuration
 
@@ -26,9 +32,9 @@ Set environment variables:
 - `AZURE_TENANT_ID`
 - `AZURE_CLIENT_ID`
 - `AZURE_CLIENT_SECRET`
-- `GRAPH_USER_ID` (user principal name or user id that owns the target OneDrive)
-- `OPENAI_API_KEY`
-- `OPENAI_MODEL` (optional, default: `gpt-4o-mini`)
+- `GRAPH_USER_ID` (UPN or user id owning the OneDrive files)
+- `OPENAI_API_KEY` (optional)
+- `OPENAI_MODEL` (optional, default `gpt-4o-mini`)
 
 ## Install
 
@@ -36,31 +42,33 @@ Set environment variables:
 pip install -e .
 ```
 
-## Usage
+## Run as local interactive software
 
 ```bash
-onedrive-office-agent "Documents/Quarterly Report.docx" "Replace 'draft' with 'final' and add a paragraph thanking the team."
+onedrive-office-agent chat
 ```
+
+Then type:
+
+- `File path in OneDrive>` e.g. `Documents/Quarterly Report.docx`
+- `Your order in plain language>` e.g. `Replace 'draft' with 'final' and add paragraph Great work team`
+
+Type `quit` to exit.
+
+## Run one command
 
 ```bash
-onedrive-office-agent "Documents/Budget.xlsx" "Set cell B2 in Sheet1 to 125000 and append a row with Q4, 33000, approved."
+onedrive-office-agent once "Documents/Budget.xlsx" "Set cell B2 in Sheet1 to 125000"
 ```
 
-```bash
-onedrive-office-agent "Documents/Sales Deck.pptx" "Set title on slide 1 to FY25 Sales Plan and add a new slide titled Risks with 3 bullet risks."
-```
-
-## Current supported operations
+## Supported operations
 
 - Word: `append_paragraph`, `replace_text`
 - Excel: `set_cell`, `append_row`
 - PowerPoint: `add_slide_title_body`, `set_slide_title`
 
-You can extend `app/nlp_planner.py` and `app/office_editors.py` to support more action types.
-
-## Run tests
+## Tests
 
 ```bash
-pip install pytest
-pytest
+pytest -q
 ```
